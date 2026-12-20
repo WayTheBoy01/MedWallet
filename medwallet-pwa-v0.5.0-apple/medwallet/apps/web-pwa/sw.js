@@ -1,4 +1,4 @@
-const CACHE_NAME = 'medwallet-v040-ao';
+const CACHE_NAME = 'medwallet-v050-apple';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './favicon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

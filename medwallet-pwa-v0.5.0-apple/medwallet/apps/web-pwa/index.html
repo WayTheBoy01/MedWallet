@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#FF3B5C" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>MedWallet — Carteira Clínica</title>
+</head>
+<body data-role="patient">
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <!-- Tela de espera médica com traçado ECG -->
+  <div id="splash-screen" role="status" aria-live="polite">
+    <div class="pulse-mark">
+      <i class="fa-solid fa-heart-pulse" style="font-size:1.75rem;color:#FF3B5C;"></i>
+    </div>
+    <svg class="ecg-svg" viewBox="0 0 220 40" aria-hidden="true">
+      <path class="ecg-track" d="M0 22 H56 L66 22 L74 8 L85 35 L95 14 L104 22 H220"/>
+      <path class="ecg-wave" d="M0 22 H56 L66 22 L74 8 L85 35 L95 14 L104 22 H220"/>
+    </svg>
+    <div class="splash-caption">A preparar o seu resumo clínico com segurança…</div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+      <div>
+        <div class="brand-name">MedWallet</div>
+        <div class="brand-sub"><span class="ao-rule"></span>Resumo Clínico Portátil • Angola</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="role-pill" class="pill"><i class="fa-regular fa-user"></i><span id="role-label">Paciente</span></span>
+      <span id="net-pill" class="pill"><span class="pill-dot"></span><span id="net-label">Ligado</span></span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="segmented" aria-label="Perfil de acesso">
+        <button class="seg-btn active" data-role="patient">Paciente</button>
+        <button class="seg-btn" data-role="doctor">Médico</button>
+        <button class="seg-btn" data-role="staff">Triagem</button>
+        <button class="seg-btn" data-role="admin">Admin</button>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="auth" data-roles="patient,doctor,staff,admin"><i class="fa-solid fa-key"></i>Sessão e Ligação</button>
+        <button class="nav-item" data-tab="patient" data-roles="patient,admin"><i class="fa-solid fa-qrcode"></i>Partilha por QR</button>
+        <button class="nav-item" data-tab="doctor" data-roles="doctor,admin"><i class="fa-solid fa-stethoscope"></i>Resumo em 60s</button>
+        <button class="nav-item" data-tab="offline" data-roles="patient,doctor,staff,admin"><i class="fa-solid fa-cloud-arrow-up"></i>Registos e Sinc.</button>
+        <button class="nav-item" data-tab="audit" data-roles="patient,admin"><i class="fa-solid fa-shield-halved"></i>Histórico de Acesso</button>
+      </nav>
+    </aside>
+
+    <main>
+      <section id="tab-auth" class="panel active">
+        <div class="page-header">
+          <div>
+            <h1>Sessão e Ligação</h1>
+            <p>Os seus dados pertencem-lhe. Entre para gerir autorizações ou trabalhar em modo local.</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-replay-splash"><i class="fa-solid fa-wave-square"></i>Ver animação</button>
+        </div>
+        <div class="surface-card">
+          <div class="grid">
+            <div><label class="field">Endereço da API</label><input id="api-url" value="http://127.0.0.1:8000" /></div>
+            <div><label class="field">Correio eletrónico</label><input id="auth-email" value="paciente@example.com" /></div>
+            <div><label class="field">Palavra-passe</label><input id="auth-pass" type="password" value="SenhaSegura123" /></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="btn-login"><i class="fa-solid fa-arrow-right-to-bracket"></i>Iniciar sessão</button>
+            <button class="btn btn-secondary" id="btn-health"><i class="fa-solid fa-circle-check"></i>Estado do serviço</button>
+            <button class="btn btn-secondary" id="btn-demo-seed"><i class="fa-solid fa-database"></i>Carregar exemplo clínico</button>
+          </div>
+          <div id="auth-msg" class="note-text"></div>
+        </div>
+      </section>
+
+      <section id="tab-patient" class="panel">
+        <div class="page-header">
+          <div>
+            <h1>Partilha por QR</h1>
+            <p>Defina o que cada especialidade pode consultar e encerre o acesso quando quiser.</p>
+          </div>
+        </div>
+        <div class="surface-card">
+          <div class="grid">
+            <div><label class="field">Identificador do paciente</label><input id="p-id" value="patient-demo-001" /></div>
+            <div><label class="field">Especialidade de destino</label><input id="p-spec" value="Cardiologia" /></div>
+            <div><label class="field">Código PIN (6 dígitos)</label><input id="p-pin" value="998877" /></div>
+            <div><label class="field">Duração (horas)</label><input id="p-ttl" type="number" value="24" /></div>
+          </div>
+          <div class="scopes" id="p-scopes">
+            <label><input type="checkbox" value="allergies" checked /> Alergias</label>
+            <label><input type="checkbox" value="medications" checked /> Medicação ativa</label>
+            <label><input type="checkbox" value="labs" checked /> Análises</label>
+            <label><input type="checkbox" value="encounters" /> Consultas</label>
+            <label><input type="checkbox" value="imaging" /> Imagens</label>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="btn-issue-qr"><i class="fa-solid fa-qrcode"></i>Gerar código de acesso</button>
+            <button class="btn btn-danger" id="btn-revoke-qr" disabled><i class="fa-solid fa-ban"></i>Terminar acesso</button>
+          </div>
+          <div id="qr-output" class="qr-preview" style="display:none;">
+            <canvas id="qr-canvas" width="152" height="152"></canvas>
+            <div>
+              <div><strong>Autorização:</strong> <span id="qr-grant-id"></span></div>
+              <div><strong>Código:</strong> <code id="qr-token-text"></code></div>
+              <div><strong>Estado:</strong> <span id="qr-status">Ativo</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-doctor" class="panel">
+        <div class="page-header">
+          <div>
+            <h1>Resumo em 60 segundos</h1>
+            <p>Leitura autorizada com verificação automática de alergias e sobreposição terapêutica.</p>
+          </div>
+        </div>
+        <div class="surface-card">
+          <div class="grid">
+            <div><label class="field">Código do paciente</label><input id="d-qr" placeholder="qr_..." /></div>
+            <div><label class="field">PIN de confirmação</label><input id="d-pin" value="998877" /></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="btn-redeem"><i class="fa-solid fa-file-medical"></i>Abrir resumo clínico</button>
+          </div>
+          <div id="briefing-skeleton" style="display:none;">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+          </div>
+          <div id="briefing-output"></div>
+        </div>
+      </section>
+
+      <section id="tab-offline" class="panel">
+        <div class="page-header">
+          <div>
+            <h1>Registos e sincronização</h1>
+            <p>Guarde notas na triagem mesmo sem rede e sincronize quando a ligação regressar.</p>
+          </div>
+        </div>
+        <div class="surface-card">
+          <div class="grid">
+            <div><label class="field">Identificador do paciente</label><input id="s-patient-id" value="patient-demo-001" /></div>
+            <div><label class="field">Categoria</label>
+              <select id="s-type">
+                <option value="note">Nota clínica</option>
+                <option value="allergy">Alergia</option>
+                <option value="medication">Medicação</option>
+                <option value="lab_result">Resultado laboratorial</option>
+              </select>
+            </div>
+            <div><label class="field">Especialidade</label><input id="s-spec" value="Triagem" /></div>
+            <div><label class="field">Descrição ou substância</label><input id="s-payload" placeholder="Ex.: penicilina ou ECG sem alterações" /></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary" id="btn-save-draft"><i class="fa-solid fa-bookmark"></i>Guardar rascunho</button>
+            <button class="btn btn-primary" id="btn-sync-delta"><i class="fa-solid fa-rotate"></i>Sincronizar alterações</button>
+          </div>
+          <div id="sync-meta" class="note-text"></div>
+          <div id="records-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-audit" class="panel">
+        <div class="page-header">
+          <div>
+            <h1>Histórico de acesso</h1>
+            <p>Registo cronológico e verificação criptográfica da cadeia de auditoria.</p>
+          </div>
+        </div>
+        <div class="surface-card">
+          <div class="actions">
+            <button class="btn btn-primary" id="btn-verify-chain"><i class="fa-solid fa-shield-halved"></i>Verificar integridade</button>
+          </div>
+          <div id="audit-output" class="note-text">Aguardando verificação.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-root"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

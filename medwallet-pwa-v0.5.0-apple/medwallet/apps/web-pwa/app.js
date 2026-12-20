@@ -1,80 +1,72 @@
 const state = { token: null, role: 'patient', lastGrantId: null, syncVersion: 0 };
 
 const ROLE_LABELS = {
-  patient: 'Perfil: Paciente',
-  doctor: 'Perfil: Médico',
-  staff: 'Perfil: Triagem',
-  admin: 'Perfil: Admin',
+  patient: 'Paciente',
+  doctor: 'Médico',
+  staff: 'Triagem',
+  admin: 'Admin',
 };
 
-function toast(msg) {
-  const box = document.getElementById('toast-container');
+function notify(message, icon = 'fa-circle-info') {
+  const root = document.getElementById('toast-root');
   const el = document.createElement('div');
   el.className = 'toast';
-  el.textContent = msg;
-  box.appendChild(el);
-  setTimeout(() => el.remove(), 3400);
+  el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+  root.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
 }
 
-// Splash screen
 function hideSplash() {
-  const splash = document.getElementById('splash-screen');
-  if (splash) splash.classList.add('hidden');
+  const s = document.getElementById('splash-screen');
+  if (s) s.classList.add('hidden');
 }
-window.addEventListener('load', () => setTimeout(hideSplash, 900));
+window.addEventListener('load', () => setTimeout(hideSplash, 1100));
 document.getElementById('btn-replay-splash')?.addEventListener('click', () => {
-  const splash = document.getElementById('splash-screen');
-  splash.classList.remove('hidden');
-  setTimeout(hideSplash, 1100);
+  const s = document.getElementById('splash-screen');
+  s.classList.remove('hidden');
+  setTimeout(hideSplash, 1350);
 });
 
-// Rede
 function setNetStatus() {
   const pill = document.getElementById('net-pill');
   const label = document.getElementById('net-label');
   const online = navigator.onLine;
-  label.textContent = online ? 'Online' : 'Offline';
+  label.textContent = online ? 'Ligado' : 'Sem rede';
   pill.classList.toggle('offline', !online);
 }
-window.addEventListener('online', () => { setNetStatus(); toast('Ligação de rede restabelecida.'); });
-window.addEventListener('offline', () => { setNetStatus(); toast('Modo offline ativado.'); });
+window.addEventListener('online', () => { setNetStatus(); notify('Ligação restabelecida.', 'fa-wifi'); });
+window.addEventListener('offline', () => { setNetStatus(); notify('A trabalhar em modo local.', 'fa-cloud-slash'); });
 setNetStatus();
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
-// RBAC & Navegação
 function applyRole(role) {
   state.role = role;
   document.body.dataset.role = role;
-  document.getElementById('role-badge').textContent = ROLE_LABELS[role] || role;
-  document.querySelectorAll('.role-btn').forEach((b) => b.classList.toggle('active', b.dataset.role === role));
+  document.getElementById('role-label').textContent = ROLE_LABELS[role] || role;
+  document.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.role === role));
 
   let firstAllowed = null;
-  document.querySelectorAll('.nav-btn').forEach((btn) => {
+  document.querySelectorAll('.nav-item').forEach((btn) => {
     const allowed = (btn.dataset.roles || '').split(',').includes(role);
-    btn.dataset.locked = allowed ? 'false' : 'true';
     btn.disabled = !allowed;
     if (allowed && !firstAllowed) firstAllowed = btn.dataset.tab;
   });
 
-  const currentActive = document.querySelector('.nav-btn.active');
-  if (!currentActive || currentActive.disabled) {
-    switchTab(firstAllowed || 'auth');
-  }
-  toast('Nível de acesso alterado para ' + (ROLE_LABELS[role] || role));
+  const active = document.querySelector('.nav-item.active');
+  if (!active || active.disabled) switchTab(firstAllowed || 'auth');
 }
 
 function switchTab(tabId) {
-  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId && !b.disabled));
+  document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId && !b.disabled));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + tabId));
 }
 
-document.querySelectorAll('.role-btn').forEach((btn) => btn.addEventListener('click', () => applyRole(btn.dataset.role)));
-document.querySelectorAll('.nav-btn').forEach((btn) => btn.addEventListener('click', () => { if (!btn.disabled) switchTab(btn.dataset.tab); }));
+document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => { applyRole(b.dataset.role); notify('Perfil: ' + ROLE_LABELS[b.dataset.role]); }));
+document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => { if (!b.disabled) switchTab(b.dataset.tab); }));
 
-// IndexedDB
 function openDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('medwallet_db', 1);
@@ -112,9 +104,9 @@ function drawQrMatrix(canvas, text) {
   const ctx = canvas.getContext('2d');
   const size = 21;
   const cell = Math.floor(canvas.width / size);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#0B0F17';
+  ctx.fillStyle = '#1D1D1F';
   let hash = 2166136261;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);
@@ -137,12 +129,11 @@ document.getElementById('btn-health').addEventListener('click', async () => {
   const out = document.getElementById('auth-msg');
   try {
     const r = await fetch(apiBase() + '/health');
-    const j = await r.json();
-    out.textContent = JSON.stringify(j, null, 2);
-    toast('API online e cadeia verificada.');
+    out.textContent = JSON.stringify(await r.json(), null, 2);
+    notify('Serviço disponível.', 'fa-circle-check');
   } catch (e) {
-    out.textContent = 'API indisponível (' + e.message + '). Modo offline ativo.';
-    toast('Sem ligação à API — modo offline.');
+    out.textContent = 'Sem ligação ao servidor (' + e.message + '). Os dados locais continuam acessíveis.';
+    notify('Modo local ativo.', 'fa-database');
   }
 });
 
@@ -150,17 +141,17 @@ document.getElementById('btn-login').addEventListener('click', async () => {
   const out = document.getElementById('auth-msg');
   try {
     const r = await fetch(apiBase() + '/api/v1/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: document.getElementById('auth-email').value.trim(), password: document.getElementById('auth-pass').value }),
     });
     const data = await r.json();
     if (!r.ok) throw new Error(JSON.stringify(data));
     state.token = data.access_token;
     applyRole(data.role || 'patient');
-    out.textContent = 'Sessão ativa: ' + data.role + ' (' + data.user_id + ')';
+    out.textContent = 'Sessão iniciada como ' + data.role + '.';
+    notify('Sessão iniciada.', 'fa-check');
   } catch (e) {
-    out.textContent = 'Erro de autenticação: ' + e.message;
+    out.textContent = 'Não foi possível iniciar sessão: ' + e.message;
   }
 });
 
@@ -172,7 +163,7 @@ document.getElementById('btn-demo-seed').addEventListener('click', async () => {
   for (const s of samples) await idbPut('records', s);
   state.syncVersion = 2;
   await renderRecords();
-  toast('Dados sintéticos carregados.');
+  notify('Exemplo clínico carregado.', 'fa-heart-pulse');
 });
 
 document.getElementById('btn-issue-qr').addEventListener('click', async () => {
@@ -197,19 +188,19 @@ document.getElementById('btn-issue-qr').addEventListener('click', async () => {
   document.getElementById('qr-output').style.display = 'flex';
   document.getElementById('qr-grant-id').textContent = data.grant_id;
   document.getElementById('qr-token-text').textContent = data.qr_token;
-  document.getElementById('qr-status').textContent = 'ATIVO';
+  document.getElementById('qr-status').textContent = 'Ativo';
   document.getElementById('d-qr').value = data.qr_token;
   document.getElementById('btn-revoke-qr').disabled = false;
   drawQrMatrix(document.getElementById('qr-canvas'), data.qr_token);
-  toast('QR de consentimento emitido.');
+  notify('Código de acesso criado.', 'fa-qrcode');
 });
 
 document.getElementById('btn-revoke-qr').addEventListener('click', async () => {
   if (!state.lastGrantId) return;
   try { await fetch(apiBase() + '/api/v1/consents/' + state.lastGrantId + '/revoke', { method: 'POST', headers: authHeaders() }); } catch {}
-  document.getElementById('qr-status').textContent = 'REVOGADO';
+  document.getElementById('qr-status').textContent = 'Encerrado';
   document.getElementById('btn-revoke-qr').disabled = true;
-  toast('Consentimento revogado.');
+  notify('Acesso encerrado.', 'fa-shield-halved');
 });
 
 document.getElementById('btn-redeem').addEventListener('click', async () => {
@@ -217,7 +208,7 @@ document.getElementById('btn-redeem').addEventListener('click', async () => {
   const out = document.getElementById('briefing-output');
   skel.style.display = 'block';
   out.innerHTML = '';
-  await new Promise((r) => setTimeout(r, 420));
+  await new Promise((r) => setTimeout(r, 450));
 
   const qrToken = document.getElementById('d-qr').value.trim();
   const pin = document.getElementById('d-pin').value.trim();
@@ -232,17 +223,17 @@ document.getElementById('btn-redeem').addEventListener('click', async () => {
     const recs = await idbGetAll('records');
     const allergies = recs.filter((x) => x.record_type === 'allergy').map((x) => (x.payload.substance || '').toLowerCase());
     const meds = recs.filter((x) => x.record_type === 'medication').map((x) => (x.payload.substance || '').toLowerCase());
-    const conflicts = allergies.filter((a) => meds.includes(a)).map((s) => ({ type: 'ALLERGY_MEDICATION_CONFLICT', substance: s, severity: 'HIGH' }));
+    const conflicts = allergies.filter((a) => meds.includes(a)).map((s) => ({ type: 'Atenção clínica: alergia e medicação coincidem', substance: s, severity: 'Elevada' }));
     data = {
       specialty_context: document.getElementById('p-spec').value,
       alerts: conflicts,
       summary_60s: { allergies, active_medications: meds, total_records_in_scope: recs.length },
-      disclaimer: 'Resumo assistivo (cache local); requer validação clínica do médico.',
+      disclaimer: 'Apoio à consulta; a decisão clínica cabe sempre ao médico.',
     };
   }
   skel.style.display = 'none';
-  const alertsHtml = (data.alerts || []).map((a) => `<div class="alert-box"><strong>${a.type}:</strong> ${a.substance} (${a.severity})</div>`).join('');
-  out.innerHTML = alertsHtml + `<div class="record-item"><strong>Especialidade:</strong> ${data.specialty_context || '-'}<br/><strong>Alergias:</strong> ${(data.summary_60s?.allergies || []).join(', ') || 'nenhuma'}<br/><strong>Medicações ativas:</strong> ${(data.summary_60s?.active_medications || []).join(', ') || 'nenhuma'}<br/><em>${data.disclaimer || ''}</em></div>`;
+  const alertsHtml = (data.alerts || []).map((a) => `<div class="alert-clinical"><i class="fa-solid fa-triangle-exclamation"></i> <strong>${a.type}:</strong> ${a.substance} (${a.severity})</div>`).join('');
+  out.innerHTML = alertsHtml + `<div class="record-row"><strong>Especialidade:</strong> ${data.specialty_context || '-'}<br/><strong>Alergias registadas:</strong> ${(data.summary_60s?.allergies || []).join(', ') || 'nenhuma'}<br/><strong>Medicação ativa:</strong> ${(data.summary_60s?.active_medications || []).join(', ') || 'nenhuma'}<br/><span class="note-text">${data.disclaimer || ''}</span></div>`;
 });
 
 document.getElementById('btn-save-draft').addEventListener('click', async () => {
@@ -257,7 +248,7 @@ document.getElementById('btn-save-draft').addEventListener('click', async () => 
   await idbPut('queue', item);
   await idbPut('records', item);
   await renderRecords();
-  toast('Rascunho salvo em IndexedDB.');
+  notify('Rascunho guardado no dispositivo.', 'fa-bookmark');
 });
 
 document.getElementById('btn-sync-delta').addEventListener('click', async () => {
@@ -273,9 +264,9 @@ document.getElementById('btn-sync-delta').addEventListener('click', async () => 
       await idbPut('records', { ...ch, payload });
     }
     state.syncVersion = data.server_sync_version ?? state.syncVersion;
-    toast('Sincronização delta concluída.');
+    notify('Sincronização concluída.', 'fa-rotate');
   } catch {
-    toast('API offline — rascunhos preservados.');
+    notify('Sem ligação; rascunhos preservados.', 'fa-cloud-slash');
   }
   await renderRecords();
 });
@@ -285,18 +276,18 @@ document.getElementById('btn-verify-chain').addEventListener('click', async () =
   try {
     const r = await fetch(apiBase() + '/health');
     const j = await r.json();
-    out.textContent = `Cadeia SHA-256 válida: ${j.audit_chain_valid} • Entradas: ${j.audit_entries}`;
+    out.textContent = `Integridade da cadeia: ${j.audit_chain_valid ? 'confirmada' : 'alerta'} • Registos auditados: ${j.audit_entries}`;
   } catch {
-    out.textContent = 'Modo offline: sem ligação ao /health para validar o hash remoto; trilha local ativa no IndexedDB.';
+    out.textContent = 'Sem ligação ao servidor para confirmar o encadeamento remoto.';
   }
 });
 
 async function renderRecords() {
   const recs = await idbGetAll('records');
   const queue = await idbGetAll('queue');
-  document.getElementById('sync-meta').textContent = `Versão local: v${state.syncVersion} • Pendentes: ${queue.length}`;
+  document.getElementById('sync-meta').textContent = `Versão local: v${state.syncVersion} • Pendentes de envio: ${queue.length}`;
   document.getElementById('records-list').innerHTML = recs
-    .map((r) => `<div class="record-item"><strong>${r.record_type}</strong> • ${r.specialty} (v${r.sync_version || 1})<br/><code>${JSON.stringify(r.payload)}</code></div>`)
+    .map((r) => `<div class="record-row"><strong>${r.record_type}</strong> · ${r.specialty} · v${r.sync_version || 1}<br/><span class="note-text">${JSON.stringify(r.payload)}</span></div>`)
     .join('');
 }
 applyRole('patient');
