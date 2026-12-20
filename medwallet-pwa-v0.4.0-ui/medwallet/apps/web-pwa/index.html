@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#C8102E" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>MedWallet Angola — Carteira Clínica Portátil</title>
+</head>
+<body data-role="patient">
+  <div class="samakaka-bg" aria-hidden="true"></div>
+
+  <!-- Tela de espera animada -->
+  <div id="splash-screen" role="status" aria-live="polite">
+    <div class="splash-emblem">
+      <div class="splash-ring"></div>
+      <div class="splash-core">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+          <path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6V4z" fill="#FFFFFF"/>
+          <circle cx="19" cy="5" r="2.5" fill="#F4B400"/>
+        </svg>
+      </div>
+    </div>
+    <div class="splash-title">MedWallet Angola</div>
+    <div class="splash-sub">A preparar carteira clínica segura &amp; auditoria SHA-256…</div>
+    <div class="splash-bar"><span></span></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6V4z" fill="#FFFFFF"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">MedWallet</div>
+        <div class="brand-tag">IDENTIDADE CLÍNICA • ANGOLA</div>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span id="role-badge" class="role-pill">Perfil: Paciente</span>
+      <span id="net-pill" class="net-pill"><span class="net-dot"></span><span id="net-label">Online</span></span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="role-switcher" aria-label="Níveis de acesso">
+        <button class="role-btn active" data-role="patient">Paciente</button>
+        <button class="role-btn" data-role="doctor">Médico</button>
+        <button class="role-btn" data-role="staff">Triagem</button>
+        <button class="role-btn" data-role="admin">Admin</button>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="auth" data-roles="patient,doctor,staff,admin">🔐 Acesso &amp; Sessão</button>
+        <button class="nav-btn" data-tab="patient" data-roles="patient,admin">🪪 Carteira QR</button>
+        <button class="nav-btn" data-tab="doctor" data-roles="doctor,admin">🩺 Briefing 60s</button>
+        <button class="nav-btn" data-tab="offline" data-roles="patient,doctor,staff,admin">📡 Offline Sync</button>
+        <button class="nav-btn" data-tab="audit" data-roles="patient,admin">🛡️ Auditoria &amp; Integridade</button>
+      </nav>
+    </aside>
+
+    <main>
+      <section id="tab-auth" class="panel active">
+        <div class="hero-card">
+          <div>
+            <h1>Acesso &amp; Sessão Zero-Trust</h1>
+            <p>Separação por nível de acesso (RBAC), identidade cromática angolana e prontidão offline.</p>
+          </div>
+          <button class="btn btn-gold" id="btn-replay-splash">Ver Tela de Espera</button>
+        </div>
+        <div class="card">
+          <div class="grid">
+            <div><label class="field-label">URL da API FastAPI</label><input id="api-url" value="http://127.0.0.1:8000" /></div>
+            <div><label class="field-label">E-mail institucional / paciente</label><input id="auth-email" value="paciente@example.com" /></div>
+            <div><label class="field-label">Senha</label><input id="auth-pass" type="password" value="SenhaSegura123" /></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="btn-login">Autenticar (Bearer)</button>
+            <button class="btn btn-ghost" id="btn-health">Verificar /health</button>
+            <button class="btn btn-ghost" id="btn-demo-seed">Carregar Dados Sintéticos</button>
+          </div>
+          <div id="auth-msg" class="msg"></div>
+        </div>
+      </section>
+
+      <section id="tab-patient" class="panel">
+        <div class="hero-card">
+          <div>
+            <h1>Carteira do Paciente • Consentimento QR</h1>
+            <p>Autorize apenas os escopos necessários por tempo limitado e revogue num clique.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="grid">
+            <div><label class="field-label">ID do Paciente</label><input id="p-id" value="patient-demo-001" /></div>
+            <div><label class="field-label">Especialidade Destino</label><input id="p-spec" value="Cardiologia" /></div>
+            <div><label class="field-label">PIN (6 dígitos)</label><input id="p-pin" value="998877" /></div>
+            <div><label class="field-label">Validade (horas)</label><input id="p-ttl" type="number" value="24" /></div>
+          </div>
+          <div class="scopes" id="p-scopes">
+            <label><input type="checkbox" value="allergies" checked /> alergias</label>
+            <label><input type="checkbox" value="medications" checked /> medicações</label>
+            <label><input type="checkbox" value="labs" checked /> exames</label>
+            <label><input type="checkbox" value="encounters" /> consultas</label>
+            <label><input type="checkbox" value="imaging" /> imagem</label>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="btn-issue-qr">Emitir QR Dinâmico</button>
+            <button class="btn btn-danger" id="btn-revoke-qr" disabled>Revogar Acesso</button>
+          </div>
+          <div id="qr-output" class="qr-box" style="display:none;">
+            <canvas id="qr-canvas" width="160" height="160"></canvas>
+            <div>
+              <div><strong>Grant ID:</strong> <span id="qr-grant-id"></span></div>
+              <div><strong>Token:</strong> <code id="qr-token-text"></code></div>
+              <div><strong>Estado:</strong> <span id="qr-status">ATIVO</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-doctor" class="panel">
+        <div class="hero-card">
+          <div>
+            <h1>Consulta Cross-Specialty • Briefing 60s</h1>
+            <p>Extração controlada por escopo com alertas determinísticos de alergia e medicação.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="grid">
+            <div><label class="field-label">Token do QR Code</label><input id="d-qr" placeholder="qr_..." /></div>
+            <div><label class="field-label">PIN do Paciente</label><input id="d-pin" value="998877" /></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="btn-redeem">Extrair Histórico &amp; Briefing</button>
+          </div>
+          <div id="briefing-skeleton" style="display:none;">
+            <div class="skeleton"></div>
+            <div class="skeleton"></div>
+          </div>
+          <div id="briefing-output"></div>
+        </div>
+      </section>
+
+      <section id="tab-offline" class="panel">
+        <div class="hero-card">
+          <div>
+            <h1>Modo Offline-First &amp; Delta Sync</h1>
+            <p>Registo local em IndexedDB para postos com conectividade intermitente.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="grid">
+            <div><label class="field-label">ID do Paciente</label><input id="s-patient-id" value="patient-demo-001" /></div>
+            <div><label class="field-label">Tipo de Registo</label>
+              <select id="s-type">
+                <option value="note">note</option>
+                <option value="allergy">allergy</option>
+                <option value="medication">medication</option>
+                <option value="lab_result">lab_result</option>
+              </select>
+            </div>
+            <div><label class="field-label">Especialidade</label><input id="s-spec" value="Triagem Offline" /></div>
+            <div><label class="field-label">Conteúdo / Substância</label><input id="s-payload" placeholder="ex: penicilina ou ECG normal" /></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-ghost" id="btn-save-draft">Guardar Rascunho Offline</button>
+            <button class="btn btn-primary" id="btn-sync-delta">Sincronizar Delta</button>
+          </div>
+          <div id="sync-meta" class="msg"></div>
+          <div id="records-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-audit" class="panel">
+        <div class="hero-card">
+          <div>
+            <h1>Auditoria &amp; Cadeia SHA-256</h1>
+            <p>Rastreabilidade de emissões, leituras e revogações de consentimento.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="actions">
+            <button class="btn btn-gold" id="btn-verify-chain">Verificar Integridade da Cadeia</button>
+          </div>
+          <div id="audit-output" class="msg">Pronto para verificação local ou via /health.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

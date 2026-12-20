@@ -1,5 +1,5 @@
-const CACHE_NAME = 'medwallet-v030';
-const ASSETS = ['./', './index.html', './app.js', './manifest.webmanifest'];
+const CACHE_NAME = 'medwallet-v040-ao';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './favicon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));

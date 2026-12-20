@@ -1,0 +1,16 @@
+{
+  "name": "MedWallet Angola — Carteira Clínica Portátil",
+  "short_name": "MedWallet AO",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0B0F17",
+  "theme_color": "#C8102E",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
